@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlayerWatch</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body data-token="__TOKEN__">
+
+<header class="top">
+  <h1>PlayerWatch</h1>
+  <p id="sysline" class="sys">Checking this computer…</p>
+</header>
+
+<div class="layout">
+  <nav class="rail" aria-label="Steps">
+    <ol>
+      <li><a href="#match" data-step="match">Match</a></li>
+      <li><a href="#videos" data-step="videos">Videos</a></li>
+      <li><a href="#sync" data-step="sync">Sync and timing</a></li>
+      <li><a href="#players" data-step="players">Players</a></li>
+      <li><a href="#run" data-step="run">Make compilations</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="match" class="step">
+      <h2>Match</h2>
+      <p class="hint">Paste the match's live link from WhoScored. Matches you've loaded before open instantly.</p>
+      <div class="row">
+        <input id="link" type="url" spellcheck="false" autocomplete="off"
+               placeholder="https://www.whoscored.com/matches/1234567/live/..." aria-label="WhoScored live link">
+        <button id="loadMatch" class="primary">Load match</button>
+      </div>
+      <p id="matchStatus" class="status" role="status"></p>
+    </section>
+
+    <section id="videos" class="step">
+      <h2>Videos</h2>
+      <p class="hint">One video for each half of the match.</p>
+      <div class="file" data-key="first">
+        <label for="path-first">First half</label>
+        <div class="row">
+          <input id="path-first" type="text" spellcheck="false" placeholder="Choose a file or paste its path">
+          <button data-browse="video" data-for="first">Browse</button>
+        </div>
+        <p class="note" id="note-first"></p>
+      </div>
+      <div class="file" data-key="second">
+        <label for="path-second">Second half</label>
+        <div class="row">
+          <input id="path-second" type="text" spellcheck="false" placeholder="Choose a file or paste its path">
+          <button data-browse="video" data-for="second">Browse</button>
+        </div>
+        <p class="note" id="note-second"></p>
+      </div>
+      <div class="file" data-key="wm">
+        <label for="path-wm">Watermark image <span class="opt">optional</span></label>
+        <div class="row">
+          <input id="path-wm" type="text" spellcheck="false" placeholder="A PNG with transparency works best">
+          <button data-browse="image" data-for="wm">Browse</button>
+          <button data-clear="wm" class="quiet">Clear</button>
+        </div>
+        <p class="note" id="note-wm"></p>
+      </div>
+    </section>
+
+    <section id="sync" class="step">
+      <h2>Sync and timing</h2>
+
+      <fieldset class="choice">
+        <legend class="sr">How the videos line up with the match clock</legend>
+        <label><input type="radio" name="sync" value="calibrate" checked> Set the offset from a frame of each video</label>
+        <label><input type="radio" name="sync" value="match"> The video time already matches the match time</label>
+      </fieldset>
+
+      <div id="calibrate" class="halves">
+        <div class="half-col" data-half="1">
+          <h3>First half</h3>
+          <div class="row tight">
+            <label for="min-1" class="inline">Frame at minute</label>
+            <input id="min-1" type="number" min="0" value="20" class="narrow">
+            <button data-frame="1">Show frame</button>
+          </div>
+          <div class="frame" id="frame-1" aria-live="polite"></div>
+          <div class="row tight">
+            <label for="shown-1" class="inline">Match clock in the frame</label>
+            <input id="shown-1" type="text" placeholder="MM:SS" class="narrow" inputmode="numeric">
+            <button data-setoffset="1">Set offset</button>
+          </div>
+          <div class="row tight">
+            <label for="off-1" class="inline">Offset in seconds</label>
+            <input id="off-1" type="number" step="1" class="narrow">
+          </div>
+        </div>
+        <div class="half-col" data-half="2">
+          <h3>Second half</h3>
+          <div class="row tight">
+            <label for="min-2" class="inline">Frame at minute</label>
+            <input id="min-2" type="number" min="0" value="20" class="narrow">
+            <button data-frame="2">Show frame</button>
+          </div>
+          <div class="frame" id="frame-2" aria-live="polite"></div>
+          <div class="row tight">
+            <label for="shown-2" class="inline">Match clock in the frame</label>
+            <input id="shown-2" type="text" placeholder="MM:SS" class="narrow" inputmode="numeric">
+            <button data-setoffset="2">Set offset</button>
+          </div>
+          <div class="row tight">
+            <label for="off-2" class="inline">Offset in seconds</label>
+            <input id="off-2" type="number" step="1" class="narrow">
+          </div>
+        </div>
+      </div>
+      <p id="syncStatus" class="status" role="status"></p>
+
+      <div class="row tight spaced">
+        <label for="startOffset" class="inline">Start each clip this many seconds before the action</label>
+        <input id="startOffset" type="number" min="0" step="1" value="3" class="narrow">
+      </div>
+
+      <details class="advanced">
+        <summary>Clip length settings</summary>
+        <div id="tunables" class="grid"></div>
+      </details>
+    </section>
+
+    <section id="players" class="step">
+      <h2>Players</h2>
+      <p id="playersEmpty" class="hint">Load the match to choose players.</p>
+      <div id="playersBox" hidden>
+        <div class="row">
+          <input id="playerSearch" type="search" placeholder="Search players" aria-label="Search players">
+          <button id="selectNone" class="quiet">Clear selection</button>
+        </div>
+        <ul id="playerList" class="plist"></ul>
+        <p id="selCount" class="status"></p>
+
+        <div id="configHead" class="confighead" hidden>
+          <h3>Settings for each player</h3>
+          <button id="copyFirst" class="quiet" hidden>Copy the first player's settings to the others</button>
+        </div>
+        <div id="configs"></div>
+      </div>
+    </section>
+
+    <section id="run" class="step">
+      <h2>Make compilations</h2>
+      <ul id="missing" class="missing"></ul>
+      <div class="row">
+        <button id="start" class="primary" disabled>Start</button>
+        <button id="cancel" class="danger" hidden>Cancel</button>
+      </div>
+      <p id="runError" class="banner" role="alert" hidden></p>
+
+      <div id="results" class="results"></div>
+
+      <details id="logBox" class="advanced" hidden>
+        <summary>Details from FFmpeg</summary>
+        <pre id="log"></pre>
+      </details>
+    </section>
+  </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
