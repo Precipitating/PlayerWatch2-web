@@ -36,6 +36,26 @@ Work down the five steps on the page.
 
 1. **Match.** Paste the live link and choose Load match. Matches you've loaded before open
    instantly from your saved data.
+
+   To start from a club instead, type its name under "Or find a match by club" and choose
+   Find club. If several clubs match, pick one. You can also paste a WhoScored team page link
+   (`https://www.whoscored.com/teams/13/show/england-arsenal`) instead of a name.
+
+   PlayerWatch then lists that club's played matches, newest first. It shows the latest six
+   with the newest selected; "Show all" lists the rest. To find a particular match:
+   - Type in the search box. It looks at the teams, score and date, and ignores accents, so
+     `Chelsea`, `atletico`, `Dec` or `2026-12` all work. Several words must all match.
+   - Or set a "Played from" and "to" date range.
+
+   Choose Use this match and it loads for you.
+
+   The list starts with the matches on the club's fixtures page, which is usually only part of
+   the current season. To search further back, use "Search further back" under the club: choose
+   a tournament (the club's own tournaments are listed first), how many seasons to look at, and
+   Load older matches. PlayerWatch reads each season from WhoScored one at a time (a few seconds
+   each), keeps only that club's matches and adds them to the same list, so the search box and
+   date range then cover all of them. Run it again with another tournament, such as a cup or
+   European competition, to add those matches too.
 2. **Videos.** Choose the first half and second half videos. Browse opens a file dialog, or
    you can paste a path. A watermark image is optional and is placed at the bottom centre.
 3. **Sync and timing.**
@@ -105,6 +125,15 @@ On macOS and Linux: `PLAYERWATCH_ENCODER=libx264 python main.py`.
   Python you start the app with.
 - **Couldn't fetch the match page**: check the link is the live link, and try again in a
   minute. WhoScored sometimes refuses requests.
+- **Club search or "latest match" fails**: WhoScored protects its fixtures pages more
+  strictly than match pages, so this can be blocked. PlayerWatch then shows a link to the
+  club's fixtures page. Open it, click the match you want, and paste that match's link into
+  the box at the top. If the page loads but no matches can be read from it, it is saved to
+  `FootballData/last_fixtures_page.html`.
+- **"Load older matches" finds nothing**: the console
+  shows what happened for each month (`[tournament] stage ... 202510: 12 matches`). If the page
+  or a feed response couldn't be read, a copy is saved to
+  `FootballData/last_tournament_page.html` or `FootballData/last_fixtures_feed.txt`.
 - **Browse does nothing or says a dialog isn't available**: paste the file path instead. On
   Linux, installing Tk (`sudo apt install python3-tk`) enables the dialog.
 - **Can't read a frame**: the video is shorter than the minute you asked for. Pick an

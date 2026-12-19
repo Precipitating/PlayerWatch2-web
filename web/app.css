@@ -64,12 +64,13 @@ label { display: block; font-weight: 500; margin-bottom: 0.3rem; }
 label.inline { display: inline-block; margin: 0; }
 .opt { color: var(--muted); font-weight: 400; margin-left: 0.4rem; }
 
-input[type=text], input[type=url], input[type=number], input[type=search], select {
+input[type=text], input[type=url], input[type=number], input[type=search], input[type=date], select {
   width: 100%; padding: 0.55rem 0.7rem; border-radius: 4px; border: 1px solid var(--line);
   background: var(--panel); color: var(--chalk); font: inherit;
 }
 input::placeholder { color: #5f7569; }
 input.narrow, select.narrow { width: 7.5rem; }
+input.dt { width: 10.5rem; }
 select { width: auto; min-width: 11rem; }
 
 input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible,
@@ -170,3 +171,16 @@ pre { background: #0a120f; border: 1px solid var(--line); border-radius: 4px; pa
   .rail { display: none; }
   .step { padding-left: 0.9rem; }
 }
+
+/* Club finder */
+.finder { margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.finder h3.sub { margin-top: 1.4rem; font-size: 1rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+.chips button { font-weight: 500; }
+.chips .sub { color: var(--muted); font-weight: 400; margin-left: 0.4rem; }
+.choice .when { color: var(--muted); font-size: 0.9rem; margin-left: 0.3rem; }
+.choice .score { font-family: var(--head); font-weight: 600; margin: 0 0.3rem; }
+.quietlink { color: var(--muted); font-size: 0.9rem; }
+.quietlink:hover { color: var(--chalk); }
+#matchFilters { margin-top: 0.8rem; }
+#clubMatchList { max-height: 18rem; overflow: auto; margin-bottom: 0.9rem; }

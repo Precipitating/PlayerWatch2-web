@@ -122,6 +122,53 @@ def load_match(body: dict) -> dict:
     return {"match_id": match_id, "cached": cached, "players": players}
 
 
+def find_club(body: dict) -> dict:
+    try:
+        return {"clubs": pipeline.find_clubs(str(body.get("query", "")))}
+    except ValueError as e:
+        raise BadRequest(str(e))
+
+
+def club_matches(body: dict) -> dict:
+    try:
+        return {"matches": pipeline.club_recent_matches(str(body.get("team_id", "")),
+                                                        str(body.get("slug", "")).lower())}
+    except ValueError as e:
+        raise BadRequest(str(e))
+
+
+def tournament_list(body: dict) -> dict:
+    return pipeline.list_tournaments()
+
+
+def tournament_seasons(body: dict) -> dict:
+    link = str(body.get("link", ""))
+    region, tournament = str(body.get("region", "")), str(body.get("tournament", ""))
+    if not link and region.isdigit() and tournament.isdigit():
+        link = f"{pipeline.WHOSCORED}/regions/{region}/tournaments/{tournament}"
+    try:
+        return pipeline.tournament_seasons(link)
+    except ValueError as e:
+        raise BadRequest(str(e))
+
+
+def season_matches(body: dict) -> dict:
+    try:
+        return {"matches": pipeline.season_matches(str(body.get("region", "")), str(body.get("tournament", "")),
+                                                   str(body.get("season", "")), str(body.get("name", "")),
+                                                   str(body.get("stage", "")), str(body.get("team_id", "")))}
+    except ValueError as e:
+        raise BadRequest(str(e))
+
+
+def club_tournaments(body: dict) -> dict:
+    try:
+        return {"tournaments": pipeline.club_tournaments(str(body.get("team_id", "")),
+                                                         str(body.get("slug", "")).lower())}
+    except ValueError as e:
+        raise BadRequest(str(e))
+
+
 def calibrate(body: dict) -> dict:
     try:
         offset = pipeline.calibration_offset(int(body.get("half")), int(body.get("minute")),
@@ -209,6 +256,12 @@ POST_ROUTES = {
     "/api/browse": lambda b: browse(b.get("kind")),
     "/api/check_file": check_file,
     "/api/load_match": load_match,
+    "/api/find_club": find_club,
+    "/api/club_matches": club_matches,
+    "/api/tournaments": tournament_list,
+    "/api/club_tournaments": club_tournaments,
+    "/api/tournament_seasons": tournament_seasons,
+    "/api/season_matches": season_matches,
     "/api/calibrate": calibrate,
     "/api/start": start,
     "/api/cancel": lambda b: (clipper.cancel_all(), {"ok": True})[1],

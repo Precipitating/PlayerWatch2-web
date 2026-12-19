@@ -164,6 +164,227 @@ async function loadMatch() {
   }
 }
 
+
+/* ---------- finding a club's latest match ---------- */
+
+const finder = { club: null, matches: [], showAll: false };
+
+function showClubMessage(text, kind = "") { setNote($("#clubStatus"), text, kind); }
+
+function fixturesUrl(club) {
+  return `https://www.whoscored.com/teams/${club.id}/fixtures${club.slug ? "/" + club.slug : ""}`;
+}
+
+async function findClub() {
+  const button = $("#findClub");
+  $("#clubResults").hidden = true;
+  $("#clubMatches").hidden = true;
+  button.disabled = true;
+  showClubMessage("Searching…");
+  try {
+    const { clubs } = await api("/api/find_club", { query: $("#clubQuery").value });
+    if (clubs.length === 1) { showClubMessage(""); await pickClub(clubs[0]); return; }
+    showClubMessage("Choose the club:");
+    const box = $("#clubResults");
+    box.innerHTML = clubs.map((c, i) =>
+      `<button data-club="${i}">${esc(c.name)}${c.country ? `<span class="sub">${esc(c.country)}</span>` : ""}</button>`).join("");
+    box._clubs = clubs;
+    box.hidden = false;
+  } catch (e) {
+    showClubMessage(e.message, "bad");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+const SHORT_LIST = 6;
+
+// Lower case and drop accents so "Atletico" finds "Atlético"
+const fold = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function prettyDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return isNaN(d) ? iso : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function renderClubMatches() {
+  const terms = fold($("#matchFilter").value).split(/\s+/).filter(Boolean);
+  const from = $("#dateFrom").value, to = $("#dateTo").value;
+  const filtering = terms.length > 0 || !!from || !!to;
+  const all = finder.matches;
+
+  const hits = all.filter((m) => {
+    const haystack = fold(`${m.home} ${m.away} ${m.score} ${m.date} ${prettyDate(m.date)} ${m.time}`);
+    return terms.every((t) => haystack.includes(t)) && (!from || m.date >= from) && (!to || m.date <= to);
+  });
+  // A search looks through every match found, and shows every hit
+  const shown = filtering || finder.showAll ? hits : hits.slice(0, SHORT_LIST);
+
+  const previous = ($("input[name=clubMatch]:checked") || {}).value;
+  const keep = shown.some((m) => m.url === previous) ? previous : (shown[0] || {}).url;
+  $("#clubMatchList").innerHTML = '<legend class="sr">Matches</legend>' + shown.map((m) => `
+    <label><input type="radio" name="clubMatch" value="${esc(m.url)}" ${m.url === keep ? "checked" : ""}>
+      <span>${m.home && m.away
+        ? `${esc(m.home)}${m.score ? ` <span class="score">${esc(m.score)}</span> ` : " v "}${esc(m.away)}`
+        : `Match ${esc(m.id)}${m.score ? ` <span class="score">${esc(m.score)}</span>` : ""}`}<span class="when">${esc(prettyDate(m.date))}${m.time ? " " + esc(m.time) : ""}</span></span>
+    </label>`).join("");
+
+  const count = $("#matchCount");
+  if (!hits.length) {
+    setNote(count, `No matches fit that search. ${all.length} played matches were found.`, "bad");
+  } else if (filtering) {
+    setNote(count, `${hits.length} of ${all.length} matches fit, newest first.`);
+  } else if (finder.showAll || all.length <= SHORT_LIST) {
+    setNote(count, `${all.length} played matches, newest first.`, "ok");
+  } else {
+    setNote(count, `The latest ${SHORT_LIST} of ${all.length} played matches, newest first.`, "ok");
+  }
+
+  const toggle = $("#showAll");
+  toggle.hidden = filtering || all.length <= SHORT_LIST;
+  toggle.textContent = finder.showAll ? `Show only the latest ${SHORT_LIST}` : `Show all ${all.length} matches`;
+  $("#useMatch").disabled = shown.length === 0;
+}
+
+function showMatches(matches) {
+  finder.matches = matches;
+  finder.showAll = false;
+  $("#matchFilter").value = "";
+  $("#dateFrom").value = "";
+  $("#dateTo").value = "";
+  $("#matchFilters").hidden = false;
+  $("#useMatch").hidden = false;
+  renderClubMatches();
+  $("#clubMatches").hidden = false;
+}
+
+/* ---------- searching earlier seasons ---------- */
+
+const older = { club: null, busy: false };
+
+function mergeMatches(list) {
+  const byId = new Map(finder.matches.map((m) => [m.id, m]));
+  for (const m of list) byId.set(m.id, m);
+  finder.matches = [...byId.values()].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+  $("#matchFilters").hidden = false;
+  $("#useMatch").hidden = false;
+  $("#fixturesLink").hidden = true;
+  $("#clubMatches").hidden = false;
+  renderClubMatches();
+}
+
+async function setupOlder(club) {
+  older.club = club;
+  const status = $("#olderStatus");
+  $("#olderBox").hidden = false;
+  $("#olderTour").innerHTML = "";
+  setNote(status, "Finding this club's tournaments…");
+  const [mine, all] = await Promise.all([
+    api("/api/club_tournaments", { team_id: club.id, slug: club.slug }).then((d) => d.tournaments).catch(() => []),
+    api("/api/tournaments", {}).then((d) => d.tournaments).catch(() => []),
+  ]);
+  if (older.club !== club) return;  // a different club was chosen meanwhile
+  const option = (t) => `<option value="${esc(t.region_id)}/${esc(t.tournament_id)}">${esc(t.label)}</option>`;
+  const mineIds = new Set(mine.map((t) => `${t.region_id}/${t.tournament_id}`));
+  const rest = all.filter((t) => !mineIds.has(`${t.region_id}/${t.tournament_id}`));
+  $("#olderTour").innerHTML =
+    (mine.length ? `<optgroup label="${esc(club.name)}'s tournaments">${mine.map(option).join("")}</optgroup>` : "") +
+    (rest.length ? `<optgroup label="All tournaments">${rest.map(option).join("")}</optgroup>` : "");
+  $("#loadOlder").disabled = !$("#olderTour").options.length;
+  setNote(status, mine.length ? "" : "Couldn't tell which tournaments this club plays in, so all are listed. Pick its league.");
+}
+
+async function loadOlder() {
+  if (older.busy || !older.club) return;
+  const club = older.club, status = $("#olderStatus"), button = $("#loadOlder");
+  const [region, tournament] = $("#olderTour").value.split("/");
+  const span = Number($("#olderSpan").value);
+  older.busy = true;
+  button.disabled = true;
+  try {
+    setNote(status, "Looking up the seasons…");
+    const { seasons } = await api("/api/tournament_seasons", { region, tournament });
+    const chosen = span ? seasons.slice(0, span) : seasons;
+    let added = 0, empty = 0, lastError = "";
+    for (const [i, season] of chosen.entries()) {
+      if (older.club !== club) return;
+      setNote(status, `Loading ${season.name} (${i + 1} of ${chosen.length}). Found ${added} matches so far…`);
+      try {
+        const { matches } = await api("/api/season_matches",
+          { region, tournament, season: season.id, name: season.name, stage: "", team_id: club.id });
+        added += matches.length;
+        mergeMatches(matches);
+      } catch (e) {
+        empty += 1;
+        lastError = e.message;
+      }
+    }
+    if (!added) setNote(status, lastError || "No matches found.", "bad");
+    else setNote(status, `Added ${added} matches from ${chosen.length - empty} of ${chosen.length} seasons.` +
+      (empty ? ` ${empty} had no matches for this club in that tournament.` : ""), "ok");
+  } catch (e) {
+    setNote(status, e.message, "bad");
+  } finally {
+    older.busy = false;
+    button.disabled = false;
+  }
+}
+
+async function pickClub(club) {
+  finder.club = club;
+  $("#clubResults").hidden = true;
+  $("#clubMatches").hidden = true;
+  $("#olderBox").hidden = true;
+  setupOlder(club);
+  showClubMessage(`Looking up ${club.name}'s matches…`);
+  const link = $("#fixturesLink");
+  link.href = fixturesUrl(club);
+  try {
+    const { matches } = await api("/api/club_matches", { team_id: club.id, slug: club.slug });
+    showMatches(matches);
+    link.hidden = true;
+    showClubMessage(club.name, "ok");
+  } catch (e) {
+    showClubMessage(e.message + " Open the club's fixtures page, click the match you want and paste its link above.", "bad");
+    finder.matches = [];
+    $("#clubMatchList").innerHTML = "";
+    $("#matchFilters").hidden = true;
+    $("#matchCount").textContent = "";
+    $("#showAll").hidden = true;
+    $("#useMatch").hidden = true;
+    link.hidden = false;
+    $("#clubMatches").hidden = false;
+  }
+}
+
+function useClubMatch() {
+  const chosen = $("input[name=clubMatch]:checked");
+  if (!chosen) return;
+  $("#link").value = chosen.value;
+  save();
+  loadMatch();
+  $("#match").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function wireFinder() {
+  $("#findClub").addEventListener("click", findClub);
+  $("#clubQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") findClub(); });
+  $("#clubResults").addEventListener("click", (e) => {
+    const button = e.target.closest("[data-club]");
+    if (button) pickClub($("#clubResults")._clubs[Number(button.dataset.club)]);
+  });
+  $("#useMatch").addEventListener("click", useClubMatch);
+  for (const id of ["#matchFilter", "#dateFrom", "#dateTo"]) {
+    $(id).addEventListener("input", renderClubMatches);
+  }
+  $("#clearFilters").addEventListener("click", () => {
+    $("#matchFilter").value = ""; $("#dateFrom").value = ""; $("#dateTo").value = "";
+    renderClubMatches();
+  });
+  $("#showAll").addEventListener("click", () => { finder.showAll = !finder.showAll; renderClubMatches(); });
+  $("#loadOlder").addEventListener("click", loadOlder);
+}
+
 /* ---------- sync ---------- */
 
 function syncMode() { return $("input[name=sync]:checked").value; }
@@ -504,6 +725,7 @@ async function init() {
   buildTunables();
   wireFiles();
   wirePlayers();
+  wireFinder();
   restore();
 
   $("#loadMatch").addEventListener("click", loadMatch);

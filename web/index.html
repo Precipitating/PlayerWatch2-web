@@ -34,6 +34,58 @@
         <button id="loadMatch" class="primary">Load match</button>
       </div>
       <p id="matchStatus" class="status" role="status"></p>
+
+      <div class="finder">
+        <h3>Or find a match by club</h3>
+        <div class="row">
+          <input id="clubQuery" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="Club name, or a WhoScored team page link" aria-label="Club name">
+          <button id="findClub">Find club</button>
+        </div>
+        <p id="clubStatus" class="status" role="status"></p>
+        <div id="clubResults" class="chips" hidden></div>
+
+        <div id="olderBox" hidden>
+          <h3 class="sub">Search further back</h3>
+          <p class="hint">The list below only has the matches on the club's fixtures page. To search
+            earlier seasons, choose a tournament and how far back to look. Each season takes a few
+            seconds, and the matches are added to the same list.</p>
+          <div class="row">
+            <select id="olderTour" aria-label="Tournament"></select>
+            <select id="olderSpan" aria-label="How far back">
+              <option value="3">Last 3 seasons</option>
+              <option value="5">Last 5 seasons</option>
+              <option value="10">Last 10 seasons</option>
+              <option value="0">All seasons</option>
+            </select>
+            <button id="loadOlder">Load older matches</button>
+          </div>
+          <p id="olderStatus" class="status" role="status"></p>
+        </div>
+        <div id="clubMatches" hidden>
+          <div id="matchFilters">
+            <div class="row tight">
+              <input id="matchFilter" type="search" spellcheck="false" autocomplete="off"
+                     placeholder="Search these matches: opponent, score or date, e.g. Chelsea or Dec"
+                     aria-label="Search these matches">
+              <button id="clearFilters" class="quiet">Clear</button>
+            </div>
+            <div class="row tight">
+              <label for="dateFrom" class="inline">Played from</label>
+              <input id="dateFrom" type="date" class="narrow dt">
+              <label for="dateTo" class="inline">to</label>
+              <input id="dateTo" type="date" class="narrow dt">
+            </div>
+          </div>
+          <p id="matchCount" class="status" role="status"></p>
+          <fieldset class="choice" id="clubMatchList"><legend class="sr">Matches</legend></fieldset>
+          <div class="row">
+            <button id="useMatch" class="primary">Use this match</button>
+            <button id="showAll" class="quiet" hidden></button>
+            <a id="fixturesLink" class="quietlink" target="_blank" rel="noopener" hidden>Open the club's fixtures page</a>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="videos" class="step">
